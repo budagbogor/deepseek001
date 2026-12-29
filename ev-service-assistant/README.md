@@ -48,7 +48,7 @@ Provider default adalah **Gemini** (`gemini-3.8-flash`, stabil menurut dokumenta
 **Endpoint custom OpenAI-compatible (mis. SumoPod):** isi di server, jangan di browser:
 
 ```text
-CUSTOM_AI_BASE_URL=<base URL dari dokumentasi SumoPod, berakhiran /v1>
+CUSTOM_AI_BASE_URL=https://ai.sumopod.com/v1   # tanpa /chat/completions; kode menambahkannya sendiri
 CUSTOM_AI_API_KEY=<kunci API>
 CUSTOM_AI_MODEL=<nama model dari dokumentasi SumoPod>
 ```
