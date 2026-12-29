@@ -28,14 +28,31 @@ const MAX_MESSAGE = 4000;
 const UPSTREAM_TIMEOUT_MS = 60000;
 const RATE = { windowMs: 60000, max: 20 };
 
-/* Provider didefinisikan di server. Browser hanya memilih provider lewat id. */
+/* Provider didefinisikan di server. Browser hanya memilih provider lewat id.
+ * modelEnv: env yang menimpa model default. baseEnv: env untuk base URL (provider custom). */
 const PROVIDERS = {
-  openai: { envKey: 'OPENAI_API_KEY', base: 'https://api.openai.com/v1', format: 'openai', model: 'gpt-4o-mini' },
-  anthropic: { envKey: 'ANTHROPIC_API_KEY', base: 'https://api.anthropic.com/v1', format: 'anthropic', model: 'claude-3-5-haiku-latest' },
-  gemini: { envKey: 'GEMINI_API_KEY', base: 'https://generativelanguage.googleapis.com/v1beta', format: 'gemini', model: 'gemini-1.5-flash' },
-  deepseek: { envKey: 'DEEPSEEK_API_KEY', base: 'https://api.deepseek.com/v1', format: 'openai', model: 'deepseek-chat' },
-  groq: { envKey: 'GROQ_API_KEY', base: 'https://api.groq.com/openai/v1', format: 'openai', model: 'llama-3.1-70b-versatile' }
+  gemini: { envKey: 'GEMINI_API_KEY', base: 'https://generativelanguage.googleapis.com/v1beta', format: 'gemini', model: 'gemini-3.8-flash', modelEnv: 'GEMINI_MODEL' },
+  openai: { envKey: 'OPENAI_API_KEY', base: 'https://api.openai.com/v1', format: 'openai', model: 'gpt-4o-mini', modelEnv: 'OPENAI_MODEL' },
+  anthropic: { envKey: 'ANTHROPIC_API_KEY', base: 'https://api.anthropic.com/v1', format: 'anthropic', model: 'claude-3-5-haiku-latest', modelEnv: 'ANTHROPIC_MODEL' },
+  deepseek: { envKey: 'DEEPSEEK_API_KEY', base: 'https://api.deepseek.com/v1', format: 'openai', model: 'deepseek-chat', modelEnv: 'DEEPSEEK_MODEL' },
+  groq: { envKey: 'GROQ_API_KEY', base: 'https://api.groq.com/openai/v1', format: 'openai', model: 'llama-3.1-70b-versatile', modelEnv: 'GROQ_MODEL' },
+  /* Endpoint OpenAI-compatible apa pun (mis. SumoPod). Base URL wajib diisi lewat CUSTOM_AI_BASE_URL. */
+  custom: { envKey: 'CUSTOM_AI_API_KEY', baseEnv: 'CUSTOM_AI_BASE_URL', format: 'openai', model: '', modelEnv: 'CUSTOM_AI_MODEL' }
 };
+const DEFAULT_PROVIDER = Object.hasOwn(PROVIDERS, process.env.DEFAULT_AI_PROVIDER) ? process.env.DEFAULT_AI_PROVIDER : 'gemini';
+
+function resolveProvider(p) {
+  return {
+    ...p,
+    base: p.baseEnv ? (process.env[p.baseEnv] || '').trim().replace(/\/+$/, '') : p.base,
+    model: (p.modelEnv && (process.env[p.modelEnv] || '').trim()) || p.model
+  };
+}
+
+function isConfigured(raw) {
+  const p = resolveProvider(raw);
+  return Boolean(process.env[p.envKey]) && Boolean(p.base) && Boolean(p.model);
+}
 
 const SYSTEM_PROMPT =
   'Anda adalah EV Service Assistant, mekanik senior mobil listrik untuk kendaraan yang beredar di Indonesia. ' +
@@ -90,9 +107,12 @@ function readBody(req) {
   });
 }
 
-async function callProvider(provider, message) {
+async function callProvider(rawProvider, message) {
+  const provider = resolveProvider(rawProvider);
   const key = process.env[provider.envKey];
   if (!key) throw Object.assign(new Error(`Kunci ${provider.envKey} belum diatur di server`), { status: 503 });
+  if (!provider.base) throw Object.assign(new Error(`${provider.baseEnv} belum diatur di server`), { status: 503 });
+  if (!provider.model) throw Object.assign(new Error(`${provider.modelEnv} belum diatur di server`), { status: 503 });
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
@@ -173,17 +193,18 @@ async function handleChat(req, res) {
   if (!message) return sendJson(res, 400, { error: 'Pertanyaan kosong' });
   if (message.length > MAX_MESSAGE) return sendJson(res, 400, { error: 'Pertanyaan terlalu panjang' });
 
-  const provider = Object.hasOwn(PROVIDERS, payload.provider) ? PROVIDERS[payload.provider] : null;
+  const providerId = payload.provider || DEFAULT_PROVIDER;
+  const provider = Object.hasOwn(PROVIDERS, providerId) ? PROVIDERS[providerId] : null;
   if (!provider) return sendJson(res, 400, { error: 'Provider tidak dikenal' });
 
   try {
     const reply = await callProvider(provider, message);
     sendJson(res, 200, { reply: reply || '(respons kosong)' });
-    logQuery(payload.provider, message, (reply || '').length, 'ok');
+    logQuery(providerId, message, (reply || '').length, 'ok');
   } catch (err) {
     if (!err.status) console.error('[chat]', err.message);
     sendJson(res, err.status || 500, { error: err.message || 'Kesalahan internal' });
-    logQuery(payload.provider, message, 0, 'error');
+    logQuery(providerId, message, 0, 'error');
   }
 }
 
@@ -197,9 +218,9 @@ function logQuery(provider, question, answerChars, status) {
 
 function handleProviders(req, res) {
   const list = Object.entries(PROVIDERS).map(([id, p]) => ({
-    id, configured: Boolean(process.env[p.envKey]), model: p.model
+    id, configured: isConfigured(p), model: resolveProvider(p).model
   }));
-  sendJson(res, 200, { providers: list });
+  sendJson(res, 200, { default: DEFAULT_PROVIDER, providers: list });
 }
 
 function serveStatic(req, res) {

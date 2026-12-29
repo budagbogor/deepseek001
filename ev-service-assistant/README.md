@@ -43,6 +43,18 @@ $env:OPENAI_API_KEY="sk-..."; npm start
 
 Buka `http://127.0.0.1:8080`. Jika salah satu kunci (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`) diatur di server, pilihan **Backend Proxy** muncul di Pengaturan AI.
 
+Provider default adalah **Gemini** (`gemini-3.8-flash`, stabil menurut dokumentasi Google). Ubah dengan `GEMINI_MODEL` atau pilih provider lain lewat `DEFAULT_AI_PROVIDER`.
+
+**Endpoint custom OpenAI-compatible (mis. SumoPod):** isi di server, jangan di browser:
+
+```text
+CUSTOM_AI_BASE_URL=<base URL dari dokumentasi SumoPod, berakhiran /v1>
+CUSTOM_AI_API_KEY=<kunci API>
+CUSTOM_AI_MODEL=<nama model dari dokumentasi SumoPod>
+```
+
+Base URL dan nama model tidak ditebak oleh aplikasi; keduanya wajib diisi. Jika salah satu belum diatur, `/api/chat` menjawab 503.
+
 Mode alternatif: isi API key langsung di **Pengaturan AI**. Key tersimpan di `localStorage` browser dan dikirim langsung ke provider. Cara ini hanya untuk penggunaan pribadi.
 
 ## Neon (Postgres, Auth, Functions)

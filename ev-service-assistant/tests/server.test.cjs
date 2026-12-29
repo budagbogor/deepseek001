@@ -12,7 +12,11 @@ const base = `http://127.0.0.1:${PORT}`;
 
 before(async () => {
   proc = spawn(process.execPath, [path.join(ROOT, 'server', 'server.js')], {
-    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', OPENAI_API_KEY: '' },
+    env: {
+      ...process.env, PORT: String(PORT), HOST: '127.0.0.1',
+      OPENAI_API_KEY: '', GEMINI_API_KEY: '', CUSTOM_AI_API_KEY: '', CUSTOM_AI_BASE_URL: '', CUSTOM_AI_MODEL: '',
+      DEFAULT_AI_PROVIDER: ''
+    },
     stdio: 'ignore'
   });
   for (let i = 0; i < 50; i++) {
@@ -47,6 +51,24 @@ test('/api/providers tidak membocorkan kunci', async () => {
   assert.ok(!/sk-|apikey|key"/i.test(body));
   const openai = JSON.parse(body).providers.find((p) => p.id === 'openai');
   assert.equal(openai.configured, false);
+});
+
+test('/api/providers mencantumkan gemini sebagai default dan custom', async () => {
+  const body = JSON.parse(await (await fetch(base + '/api/providers')).text());
+  assert.equal(body.default, 'gemini');
+  const ids = body.providers.map((p) => p.id);
+  assert.ok(ids.includes('gemini') && ids.includes('custom'));
+  const gemini = body.providers.find((p) => p.id === 'gemini');
+  assert.equal(gemini.model, 'gemini-3.8-flash');
+  assert.equal(body.providers.find((p) => p.id === 'custom').configured, false);
+});
+
+test('/api/chat provider custom 503 jika base URL atau kunci belum diatur', async () => {
+  const res = await fetch(base + '/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider: 'custom', message: 'halo' })
+  });
+  assert.equal(res.status, 503);
 });
 
 test('/api/chat menolak pesan kosong', async () => {

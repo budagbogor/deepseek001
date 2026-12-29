@@ -17,7 +17,11 @@
     },
     gemini: {
       label: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-      models: ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-2.0-flash'], format: 'gemini'
+      models: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-helium'], format: 'gemini'
+    },
+    custom: {
+      label: 'Custom (OpenAI-compatible, mis. SumoPod)', baseUrl: '',
+      models: [], format: 'openai'
     },
     deepseek: {
       label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1',
@@ -177,8 +181,8 @@
     try {
       const res = await fetch('/api/providers', { cache: 'no-store' });
       if (!res.ok) return;
-      const { providers } = await res.json();
-      const ready = providers.find((p) => p.configured);
+      const { providers, default: defaultId } = await res.json();
+      const ready = providers.find((p) => p.id === defaultId && p.configured) || providers.find((p) => p.configured);
       serverProvider = ready ? ready.id : null;
       if (serverProvider && !localStorage.getItem('ev_provider')) localStorage.setItem('ev_provider', 'proxy');
       if (!$('cfgProvider').querySelector('option[value="proxy"]')) {
