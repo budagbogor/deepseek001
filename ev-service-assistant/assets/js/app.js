@@ -184,7 +184,9 @@
       const { providers, default: defaultId } = await res.json();
       const ready = providers.find((p) => p.id === defaultId && p.configured) || providers.find((p) => p.configured);
       serverProvider = ready ? ready.id : null;
-      if (serverProvider && !localStorage.getItem('ev_provider')) localStorage.setItem('ev_provider', 'proxy');
+      if (serverProvider && localStorage.getItem('ev_provider') !== 'proxy' && !localStorage.getItem('ev_manual')) {
+        localStorage.setItem('ev_provider', 'proxy');
+      }
       if (!$('cfgProvider').querySelector('option[value="proxy"]')) {
         const opt = new Option('🛡️ Backend Proxy (kunci di server)', 'proxy');
         $('cfgProvider').prepend(opt);
@@ -207,6 +209,7 @@
       temperature: $('cfgTemp').value
     };
     Object.entries(values).forEach(([k, v]) => localStorage.setItem('ev_' + k, v));
+    localStorage.setItem('ev_manual', '1');
     toast('✅ Pengaturan disimpan');
     updateAiModeBadge();
     renderStatusPanel();
