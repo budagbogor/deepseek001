@@ -19,6 +19,7 @@ const db = require('./lib/db.cjs');
 const { verifyBearer } = require('./lib/auth.cjs');
 
 loadEnvFile();
+loadEnvFile(path.resolve(__dirname, '..', '.env'));
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT) || 8080;

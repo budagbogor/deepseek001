@@ -2,3 +2,4 @@ node_modules/
 *.log
 .neon
 .env.local
+.env
