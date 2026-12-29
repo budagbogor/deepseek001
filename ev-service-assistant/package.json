@@ -1,0 +1,19 @@
+{
+  "name": "ev-service-assistant",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Panduan servis sistem tegangan tinggi mobil listrik di Indonesia, dengan asisten AI.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "test": "node --test tests/server.test.cjs",
+    "test:e2e": "node tests/e2e.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.0.0"
+  }
+}

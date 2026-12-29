@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Panduan servis sistem tegangan tinggi (HV) mobil listrik yang beredar di Indonesia, dengan asisten AI untuk mekanik.">
+<meta name="theme-color" content="#0a0f1a">
+<title>EV Service Assistant v2.1 — Panduan Servis Mobil Listrik Indonesia + AI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='14' font-size='14'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-theme="dark">
+
+<a href="#main" class="skip-link">Lewati ke konten utama</a>
+
+<button class="mobile-toggle" type="button" data-action="toggle-sidebar" aria-label="Buka menu navigasi" aria-controls="sidebar">☰</button>
+<button class="theme-toggle" type="button" data-action="theme" id="themeBtn" aria-label="Ganti tema">🌙</button>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <div class="sidebar-brand">
+      <h1>⚡ EV Service Assistant</h1>
+      <span>v2.1 · Mobil Listrik Indonesia + AI</span>
+    </div>
+    <a href="#dashboard" class="nav-item active" data-nav="dashboard"><span class="icon" aria-hidden="true">📊</span> Dashboard</a>
+    <a href="#systems" class="nav-item" data-nav="systems"><span class="icon" aria-hidden="true">🔧</span> Panduan Sistem HV</a>
+    <a href="#safety" class="nav-item" data-nav="safety"><span class="icon" aria-hidden="true">🛡️</span> Prosedur Keselamatan</a>
+    <a href="#models" class="nav-item" data-nav="models"><span class="icon" aria-hidden="true">🚗</span> Database Model EV</a>
+    <a href="#service" class="nav-item" data-nav="service"><span class="icon" aria-hidden="true">📋</span> Regulasi Servis RI</a>
+    <a href="#sources" class="nav-item" data-nav="sources"><span class="icon" aria-hidden="true">📚</span> Sumber & Referensi</a>
+    <a href="#ai" class="nav-item" data-nav="ai"><span class="icon" aria-hidden="true">🤖</span> AI Assistant</a>
+    <a href="#settings" class="nav-item" data-nav="settings"><span class="icon" aria-hidden="true">⚙️</span> Pengaturan AI</a>
+  </nav>
+
+  <main class="main" id="main" tabindex="-1">
+
+    <!-- DASHBOARD -->
+    <section class="page active" id="page-dashboard" aria-labelledby="dash-title">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="dash-title">⚠️ Peringatan Keselamatan Tegangan Tinggi</h2>
+          <span class="badge badge-danger">WAJIB DIBACA</span>
+        </div>
+        <div class="alert alert-danger" role="alert">
+          <span class="alert-icon" aria-hidden="true">⚡</span>
+          <div><strong>Sistem Tegangan Tinggi (HV) dapat menyebabkan cedera fatal.</strong> Selalu lepaskan <em>service plug</em> dan tunggu minimal 10 menit sebelum bekerja pada komponen HV. Gunakan APD berisolasi kelas 0. Jangan pernah bekerja sendiri.</div>
+        </div>
+        <div class="alert alert-warning">
+          <span class="alert-icon" aria-hidden="true">🔋</span>
+          <div><strong>Garansi Baterai:</strong> Penanganan oleh pihak ketiga non-resmi dapat membatalkan garansi baterai. Untuk kendaraan dalam masa garansi, arahkan ke diler resmi.</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat"><div class="stat-value">150K+</div><div class="stat-label">Unit EV Terdistribusi 2026</div></div>
+        <div class="stat"><div class="stat-value">20+</div><div class="stat-label">Model EV di Indonesia</div></div>
+        <div class="stat"><div class="stat-value">7</div><div class="stat-label">Sistem HV Utama</div></div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header"><h2>Status Aplikasi</h2></div>
+        <div id="statusPanel" class="flex" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Akses Cepat</h2></div>
+        <div class="grid-2">
+          <button class="quick-link" type="button" data-nav="safety">🛡️ Prosedur Lockout/Tagout <span aria-hidden="true">→</span></button>
+          <button class="quick-link" type="button" data-nav="systems">🔋 Panduan Baterai HV <span aria-hidden="true">→</span></button>
+          <button class="quick-link" type="button" data-nav="models">🚗 Database Model EV <span aria-hidden="true">→</span></button>
+          <button class="quick-link" type="button" data-nav="ai">🤖 Tanya AI Assistant <span aria-hidden="true">→</span></button>
+          <button class="quick-link" type="button" data-nav="service">📋 Regulasi Servis Indonesia <span aria-hidden="true">→</span></button>
+          <button class="quick-link" type="button" data-nav="settings">⚙️ Pengaturan AI <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Model EV Terlaris di Indonesia (Jan–Nov 2026)</h2><span class="badge badge-info">Gaikindo</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Model</th><th scope="col">Distribusi</th><th scope="col">Segmen</th></tr></thead>
+            <tbody>
+              <tr><td>BYD Atto 1</td><td>33.683</td><td>City Car EV</td></tr>
+              <tr><td>Jaecoo J5 EV</td><td>32.982</td><td>SUV EV</td></tr>
+              <tr><td>Geely EX2</td><td>14.155</td><td>Hatchback EV</td></tr>
+              <tr><td>BYD M6</td><td>8.196</td><td>MPV EV</td></tr>
+              <tr><td>Chery Q</td><td>5.005</td><td>City Car EV</td></tr>
+              <tr><td>Wuling Aira EV</td><td>4.564</td><td>City Car EV</td></tr>
+              <tr><td>Wuling Darion EV</td><td>4.302</td><td>MPV EV</td></tr>
+              <tr><td>BYD Sealion 7</td><td>4.266</td><td>SUV EV</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="source-note">Sumber: Gaikindo via CNBC Indonesia, Desember 2026.</p>
+      </div>
+    </section>
+
+    <!-- SYSTEMS (dirender dari assets/js/data/systems.js) -->
+    <section class="page" id="page-systems" aria-labelledby="sys-title">
+      <div class="card">
+        <div class="card-header"><h2 id="sys-title">🔧 Panduan Sistem Tegangan Tinggi</h2><span class="badge badge-info" id="sysCount"></span></div>
+        <p class="muted">Klik untuk membuka prosedur, komponen kunci, dan catatan keselamatan. Nilai spesifik wajib diverifikasi di repair manual resmi model.</p>
+        <div id="systemList"></div>
+      </div>
+    </section>
+
+    <!-- SAFETY -->
+    <section class="page" id="page-safety" aria-labelledby="safety-title">
+      <div class="card">
+        <div class="card-header"><h2 id="safety-title">🛡️ Prosedur Keselamatan Tegangan Tinggi</h2><span class="badge badge-danger">WAJIB</span></div>
+        <div class="alert alert-danger"><span class="alert-icon" aria-hidden="true">⚡</span><div><strong>APD Wajib:</strong> Sarung tangan isolasi kelas 0 (1000V), pelindung wajah, sepatu isolasi, baju lengan panjang. Jangan pernah bekerja sendiri.</div></div>
+
+        <h3 class="section-title">Prosedur Lockout/Tagout (LOTO) Standar</h3>
+        <ol class="step-list">
+          <li><strong>Matikan kendaraan</strong> — Power switch OFF, lepaskan kunci, aktifkan parking brake.</li>
+          <li><strong>Lepaskan service plug</strong> — Letak: di bawah kursi penumpang atau area bagasi (tergantung model).</li>
+          <li><strong>Tunggu 10 menit</strong> — Pastikan kapasitor HV telah discharge.</li>
+          <li><strong>Verifikasi tegangan nol</strong> — Ukur terminal motor dan terminal baterai dengan multimeter HV.</li>
+          <li><strong>Pasang tag</strong> — "JANGAN OPERASIKAN — SEDANG DALAM PERBAIKAN HV".</li>
+          <li><strong>Insulasi terminal</strong> — Tutup konektor HV terbuka dengan isolasi/penutup khusus.</li>
+        </ol>
+
+        <h3 class="section-title mt-16">Yang Harus Dihindari</h3>
+        <div class="accordion-item">
+          <div class="accordion-header"><span>❌ Jangan pernah...</span><span class="acc-icon" aria-hidden="true">▼</span></div>
+          <div class="accordion-body">
+            <ul>
+              <li>Bekerja pada sistem HV tanpa melepas service plug.</li>
+              <li>Menggunakan alat ukur non-HV (multimeter biasa) untuk mengukur tegangan HV.</li>
+              <li>Membuka casing baterai tanpa pelatihan khusus.</li>
+              <li>Menggunakan fuse dengan rating berbeda dari spesifikasi.</li>
+              <li>Menggunakan LED bulb aftermarket yang tidak sesuai spesifikasi.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="section-title mt-16">Penanganan Darurat</h3>
+        <div class="alert alert-warning"><span class="alert-icon" aria-hidden="true">🚨</span><div><strong>Jika sengatan listrik:</strong> Putuskan sumber daya segera (jangan sentuh korban langsung). Gunakan alat non-konduktif untuk memisahkan korban. Segera panggil bantuan medis.</div></div>
+        <div class="alert alert-warning"><span class="alert-icon" aria-hidden="true">🔥</span><div><strong>Kebakaran baterai:</strong> Gunakan APAR khusus baterai (Class D) atau air dalam jumlah besar. Jangan gunakan APAR CO2 pada baterai lithium terbakar. Evakuasi area.</div></div>
+      </div>
+    </section>
+
+    <!-- MODELS -->
+    <section class="page" id="page-models" aria-labelledby="models-title">
+      <div class="card">
+        <div class="card-header"><h2 id="models-title">🚗 Database Model EV Indonesia</h2><span class="badge badge-info">2024–2026</span></div>
+        <label class="sr-only" for="modelSearch">Cari model</label>
+        <input type="search" id="modelSearch" class="search-box" placeholder="Cari model atau merek..." data-filter-table="modelTable">
+        <div class="table-wrap">
+          <table id="modelTable">
+            <thead><tr><th scope="col">Merek</th><th scope="col">Model</th><th scope="col">Segmen</th><th scope="col">Baterai</th><th scope="col">Jarak Tempuh</th><th scope="col">Catatan Servis</th></tr></thead>
+            <tbody>
+              <tr><td>BYD</td><td>Atto 1</td><td>City Car</td><td>30,08 kWh</td><td>300 km (NEDC)</td><td>Terlaris 2026</td></tr>
+              <tr><td>BYD</td><td>Atto 3</td><td>SUV</td><td>~60 kWh</td><td>~420 km</td><td>Model awal BYD di RI</td></tr>
+              <tr><td>BYD</td><td>M6</td><td>MPV</td><td>~71 kWh</td><td>~530 km</td><td>MPV EV populer</td></tr>
+              <tr><td>BYD</td><td>Sealion 7</td><td>SUV</td><td>~82 kWh</td><td>~480 km</td><td>SUV premium</td></tr>
+              <tr><td>Jaecoo</td><td>J5 EV</td><td>SUV</td><td>~61 kWh</td><td>~430 km</td><td>Pesaing Atto 1</td></tr>
+              <tr><td>Geely</td><td>EX2</td><td>Hatchback</td><td>~40 kWh</td><td>~395 km</td><td>Terlaris ke-3; manual servis resmi belum tersedia untuk publik</td></tr>
+              <tr><td>Wuling</td><td>Aira EV</td><td>City Car</td><td>~37 kWh</td><td>~301 km (CLTC)</td><td>Mulai Rp155 jt</td></tr>
+              <tr><td>Wuling</td><td>Binguo EV</td><td>Hatchback</td><td>~37 kWh</td><td>~333 km</td><td>Model ikonik Wuling</td></tr>
+              <tr><td>Wuling</td><td>Darion EV</td><td>MPV</td><td>~50 kWh</td><td>~400 km</td><td>Servis 10.000 km</td></tr>
+              <tr><td>Chery</td><td>Omoda E5</td><td>SUV</td><td>~61 kWh</td><td>~430 km</td><td>Garansi baterai seumur hidup</td></tr>
+              <tr><td>Chery</td><td>Q</td><td>City Car</td><td>~40 kWh</td><td>~400 km</td><td>Rp249–269 jt</td></tr>
+              <tr><td>GAC AION</td><td>Y Plus</td><td>MPV/Crossover</td><td>~50 kWh</td><td>~430 km</td><td>Pabrik lokal Cikampek</td></tr>
+              <tr><td>Hyundai</td><td>Kona Electric</td><td>SUV</td><td>~64 kWh</td><td>~450 km</td><td>Model awal Hyundai di RI</td></tr>
+              <tr><td>Hyundai</td><td>Neira EV</td><td>SUV 7-seater</td><td>42/51,4 kWh</td><td>404–490 km</td><td>CKD lokal, TKDN >60%</td></tr>
+              <tr><td>VinFast</td><td>VF 3</td><td>City Car</td><td>~18 kWh</td><td>~210 km</td><td>Harga di bawah Rp200 jt</td></tr>
+              <tr><td>Changan</td><td>Lumin</td><td>City Car</td><td>~28 kWh</td><td>~301 km</td><td>Rp183–222 jt</td></tr>
+              <tr><td>Lepas</td><td>E6</td><td>SUV</td><td>67 kWh</td><td>~540 km (NEDC)</td><td>DC fast charging 120 kW</td></tr>
+              <tr><td>MG</td><td>S5 EV</td><td>SUV</td><td>~50 kWh</td><td>~400 km</td><td>—</td></tr>
+              <tr><td>Xpeng</td><td>X9</td><td>MPV</td><td>~84 kWh</td><td>~500 km</td><td>MPV premium</td></tr>
+              <tr><td>Xpeng</td><td>G6</td><td>SUV</td><td>~66 kWh</td><td>~435 km</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="source-note">Sumber: Gaikindo, rilis resmi produsen, pemberitaan otomotif Indonesia 2024–2026. Spesifikasi dapat berbeda per varian.</p>
+      </div>
+    </section>
+
+    <!-- SERVICE REGULATIONS -->
+    <section class="page" id="page-service" aria-labelledby="service-title">
+      <div class="card">
+        <div class="card-header"><h2 id="service-title">📋 Regulasi Servis EV Indonesia</h2><span class="badge badge-info">Data Terverifikasi</span></div>
+        <label class="sr-only" for="serviceSearch">Cari item servis</label>
+        <input type="search" id="serviceSearch" class="search-box" placeholder="Cari model atau item servis..." data-filter-table="serviceTable">
+        <div class="table-wrap">
+          <table id="serviceTable">
+            <thead><tr><th scope="col">Model</th><th scope="col">Interval Servis</th><th scope="col">Item & Spesifikasi</th><th scope="col">Sumber</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Wuling Air EV</td>
+                <td>20.000 km (oli reducer)</td>
+                <td>Oli reducer GL-5 75W-90, 1,0L; Minyak rem DOT4, 0,55L</td>
+                <td>Situs resmi Wuling Indonesia</td>
+              </tr>
+              <tr>
+                <td>Wuling Darion EV</td>
+                <td>10.000 km</td>
+                <td>Oli reducer, filter AC, coolant, minyak rem</td>
+                <td>Situs resmi Wuling Indonesia</td>
+              </tr>
+              <tr>
+                <td>Geely EX5 / EX2</td>
+                <td>10.000 km atau 1 tahun</td>
+                <td>Minyak rem DOT4, dll.</td>
+                <td>Situs resmi Geely</td>
+              </tr>
+              <tr>
+                <td>BYD (umum)</td>
+                <td>10.000 km / 6 bulan</td>
+                <td>Pemeriksaan baterai HV, motor, OBC, DC-DC, rem, coolant</td>
+                <td>Manual pemilik BYD</td>
+              </tr>
+              <tr>
+                <td>Chery Omoda E5</td>
+                <td>10.000 km / 6 bulan</td>
+                <td>Pemeriksaan HV, coolant, rem, ban</td>
+                <td>Manual pemilik Chery (versi Inggris)</td>
+              </tr>
+              <tr>
+                <td>Tesla (referensi umum)</td>
+                <td>Bervariasi</td>
+                <td>Portal servis resmi Tesla: manual servis, diagram sirkuit, manual suku cadang, panduan DIY, kode koreksi</td>
+                <td>Portal servis resmi Tesla</td>
+              </tr>
+              <tr>
+                <td>Model global (TSB)</td>
+                <td>Bervariasi</td>
+                <td>Technical Service Bulletins NHTSA AS — ringkasan CSV gratis</td>
+                <td>NHTSA Amerika Serikat</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert alert-info mt-16">
+          <span class="alert-icon" aria-hidden="true">💡</span>
+          <div><strong>Catatan:</strong> Manual servis tingkat bengkel (prosedur pembongkaran, torsi, diagram kabel, definisi DTC) untuk merek Tiongkok (BYD, Chery, Wuling, Jaecoo) umumnya <strong>tidak terbuka untuk bengkel independen</strong>. Akses ke jaringan resmi atau kanal berbayar perlu dikonfirmasi langsung ke pabrikan/distributor.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCES -->
+    <section class="page" id="page-sources" aria-labelledby="sources-title">
+      <div class="card">
+        <div class="card-header"><h2 id="sources-title">📚 Sumber & Referensi Terpercaya</h2><span class="badge badge-info">Gratis / Semi-Gratis</span></div>
+
+        <h3 class="section-title">Sumber Gratis yang Dapat Dipercaya</h3>
+        <div class="accordion-item">
+          <div class="accordion-header"><span>1. Portal Servis Resmi Tesla (China/Global)</span><span class="acc-icon" aria-hidden="true">▼</span></div>
+          <div class="accordion-body">
+            <p>Manual servis, diagram sirkuit, manual suku cadang, panduan DIY, kode koreksi dan waktu kerja. Dapat diakses oleh perusahaan dan individu yang terlibat dalam servis profesional.</p>
+            <p><strong>Nilai:</strong> Referensi umum prinsip servis EV — keterbukaan informasi tertinggi saat ini.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <div class="accordion-header"><span>2. Buletin Servis Teknis NHTSA AS (TSB)</span><span class="acc-icon" aria-hidden="true">▼</span></div>
+          <div class="accordion-body">
+            <p>Ringkasan TSB yang dikirim pabrikan ke dealer, tersedia gratis dalam format CSV. Mencakup model global (Tesla, Hyundai, dll.).</p>
+            <p><strong>Catatan:</strong> TSB ≠ recall; perbaikan biasanya hanya gratis dalam masa garansi.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <div class="accordion-header"><span>3. Koleksi.club (Komunitas Mobil Elektrik Indonesia)</span><span class="acc-icon" aria-hidden="true">▼</span></div>
+          <div class="accordion-body">
+            <p>Portal pengetahuan EV Indonesia: panduan perawatan, perhitungan biaya kepemilikan, regulasi, advokasi kebijakan. Berasal dari pengalaman nyata pemilik EV.</p>
+            <p><strong>Nilai:</strong> Sumber pihak ketiga independen, berbasis pengalaman nyata Indonesia. Tetap verifikasi teknisnya ke repair manual.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <div class="accordion-header"><span>4. Panduan Perawatan Resmi Pabrikan</span><span class="acc-icon" aria-hidden="true">▼</span></div>
+          <div class="accordion-body">
+            <p>Wuling Indonesia, BYD, Chery, Geely, dll. menerbitkan panduan perawatan di situs resmi masing-masing pasar. Umumnya ditujukan untuk pemilik kendaraan, bukan manual servis bengkel.</p>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <div class="accordion-header"><span>5. Dokumen Teknis Pihak Ketiga (Tidak Resmi)</span><span class="acc-icon" aria-hidden="true">▼</span></div>
+          <div class="accordion-body">
+            <p>Diagram kabel dan manual servis yang beredar di internet (mis. unggahan di GitHub) bukan saluran resmi pabrikan. Keaslian, kelengkapan, dan legalitas penggunaannya tidak dapat dijamin.</p>
+            <p><strong>Peringatan:</strong> Jangan jadikan dokumen tidak resmi sebagai dasar prosedur kerja HV. Gunakan hanya sebagai referensi awal dan verifikasi dengan sumber resmi.</p>
+          </div>
+        </div>
+
+        <h3 class="section-title mt-16">Sumber Berbayar / Terbatas</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Jalur</th><th scope="col">Situasi</th></tr></thead>
+            <tbody>
+              <tr><td>Jaringan dealer resmi</td><td>Memiliki data servis lengkap, umumnya hanya untuk internal</td></tr>
+              <tr><td>Portal teknis kendaraan komersial BYD</td><td>Ada, memerlukan kueri VIN, umumnya hanya melayani jaringan resmi</td></tr>
+              <tr><td>Pihak ketiga "unduh manual"</td><td>Sebagian besar mirror manual pemilik / PDF tidak resmi — tidak dapat dijadikan instruksi kerja</td></tr>
+              <tr><td>Pembelian berbayar</td><td>Beberapa pasar mungkin menyediakan akses berbayar; jalur untuk Indonesia perlu dikonfirmasi ke distributor</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI ASSISTANT -->
+    <section class="page" id="page-ai" aria-labelledby="ai-title">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="ai-title">🤖 AI Service Assistant</h2>
+          <span class="badge badge-info" id="aiModeBadge">Mode: Rule-Based</span>
+        </div>
+        <p class="muted">
+          Tanyakan prosedur perbaikan, diagnosis, atau troubleshooting. Jika API key sudah diatur di <strong>Pengaturan AI</strong>, jawaban menggunakan model AI pilihan Anda; jika tidak, fallback ke knowledge base lokal.
+        </p>
+        <div class="flex mb-12">
+          <button class="btn btn-secondary" type="button" data-action="quick" data-q="Prosedur melepas baterai HV BYD Atto 1">🔋 Prosedur Baterai HV</button>
+          <button class="btn btn-secondary" type="button" data-action="quick" data-q="Kenapa OBC tidak mengisi?">🔌 OBC Tidak Mengisi</button>
+          <button class="btn btn-secondary" type="button" data-action="quick" data-q="Kode error BMS dan cara reset">📊 BMS Error</button>
+          <button class="btn btn-secondary" type="button" data-action="quick" data-q="Servis berkala Wuling Air EV 20.000 km">📋 Servis Wuling</button>
+          <button class="btn btn-secondary" type="button" data-action="quick" data-q="Diagnosis motor tidak bergerak pada EV">⚙️ Motor Tidak Jalan</button>
+        </div>
+
+        <div class="ai-container">
+          <div class="ai-messages" id="aiMessages" role="log" aria-live="polite" aria-label="Riwayat percakapan">
+            <div class="ai-msg bot">
+              Halo! Saya EV Service Assistant. Silakan tanyakan hal seperti:<br><br>
+              • "Prosedur melepas baterai HV BYD Atto 1"<br>
+              • "Kenapa OBC tidak mengisi?"<br>
+              • "Kode error BMS dan cara reset"<br>
+              • "Servis berkala Wuling Air EV"<br>
+              • "Diagnosis motor tidak bergerak"
+            </div>
+          </div>
+          <div class="ai-input-row">
+            <label class="sr-only" for="aiInput">Pertanyaan</label>
+            <input type="text" id="aiInput" placeholder="Ketik pertanyaan Anda..." autocomplete="off">
+            <button type="button" data-action="send" id="aiSendBtn">Kirim</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings" aria-labelledby="settings-title">
+      <div class="card">
+        <div class="card-header"><h2 id="settings-title">⚙️ Pengaturan AI</h2><span class="badge badge-warning">Disimpan di Browser</span></div>
+
+        <div class="alert alert-info">
+          <span class="alert-icon" aria-hidden="true">🔐</span>
+          <div><strong>Keamanan:</strong> API key disimpan di <code>localStorage</code> browser Anda dan dikirim langsung ke provider AI yang Anda pilih. Jangan gunakan di perangkat bersama. Untuk produksi, gunakan backend proxy.</div>
+        </div>
+
+        <div class="form-row">
+          <label for="cfgProvider">Provider AI</label>
+          <select class="form-select" id="cfgProvider">
+                      <!-- Opsi 'proxy' ditambahkan otomatis jika backend server/ aktif -->
+            <option value="openai">OpenAI (api.openai.com)</option>
+            <option value="anthropic">Anthropic Claude (api.anthropic.com)</option>
+            <option value="gemini">Google Gemini (generativelanguage.googleapis.com)</option>
+            <option value="deepseek">DeepSeek (api.deepseek.com)</option>
+            <option value="groq">Groq (api.groq.com)</option>
+            <option value="openrouter">OpenRouter (openrouter.ai)</option>
+            <option value="ollama">Ollama Lokal (localhost:11434)</option>
+            <option value="custom">Custom (OpenAI-compatible)</option>
+          </select>
+          <small>Pilih provider; Base URL, model default, dan format request akan disesuaikan otomatis.</small>
+        </div>
+
+        <div class="form-row">
+          <label for="cfgBaseUrl">Base URL</label>
+          <input type="url" class="form-input" id="cfgBaseUrl" placeholder="https://api.openai.com/v1">
+          <small>Endpoint dasar API. Untuk provider OpenAI-compatible, biasanya berakhiran <code>/v1</code>.</small>
+        </div>
+
+        <div class="form-row">
+          <label for="cfgApiKey">API Key</label>
+          <input type="password" class="form-input" id="cfgApiKey" placeholder="sk-..." autocomplete="off">
+          <small>Kosongkan jika menggunakan Ollama lokal tanpa autentikasi.</small>
+        </div>
+
+        <div class="form-row">
+          <label for="cfgModel">Model AI</label>
+          <input type="text" class="form-input" id="cfgModel" placeholder="gpt-4o-mini" list="modelSuggestions">
+          <datalist id="modelSuggestions"></datalist>
+          <small>Contoh: <code>gpt-4o-mini</code>, <code>gpt-4o</code>, <code>claude-3-5-sonnet-latest</code>, <code>gemini-1.5-flash</code>, <code>deepseek-chat</code>, <code>llama-3.1-70b-versatile</code>.</small>
+        </div>
+
+        <div class="form-row">
+          <label for="cfgSystemPrompt">System Prompt (Opsional)</label>
+          <textarea class="form-textarea" id="cfgSystemPrompt" rows="3" placeholder="Anda adalah asisten mekanik EV profesional..."></textarea>
+          <small>Instruksi dasar untuk AI. Biarkan kosong untuk memakai default.</small>
+        </div>
+
+        <div class="form-row">
+          <label for="cfgTemp">Temperature: <span id="tempVal">0.3</span></label>
+          <input type="range" id="cfgTemp" class="range-full" min="0" max="1" step="0.1" value="0.3">
+          <small>0 = deterministik (cocok untuk prosedur teknis), 1 = kreatif.</small>
+        </div>
+
+        <div class="flex mt-16">
+          <button class="btn" type="button" data-action="save">💾 Simpan Pengaturan</button>
+          <button class="btn btn-secondary" type="button" data-action="test">🔌 Uji Koneksi</button>
+          <button class="btn btn-secondary" type="button" data-action="reset">↺ Reset</button>
+          <button class="btn btn-danger" type="button" data-action="clear-key">🗑️ Hapus API Key</button>
+        </div>
+
+        <div id="testResult" class="mt-16" aria-live="polite"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="assets/js/data/systems.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

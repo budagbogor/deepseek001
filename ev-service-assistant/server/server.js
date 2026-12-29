@@ -1,0 +1,225 @@
+/* =========================================================
+   EV Service Assistant — backend proxy AI + server statis.
+
+   - Tanpa dependensi eksternal (Node >= 18: http, fetch bawaan).
+   - Kunci API dibaca dari environment variable dan tidak pernah dikirim ke browser.
+   - Hanya file statis dalam ROOT yang disajikan; path traversal diblokir.
+   - Rate limit per IP sederhana untuk melindungi kuota API.
+
+   Menjalankan (Windows PowerShell, contoh):
+     $env:OPENAI_API_KEY="sk-..."; node server/server.js
+   ========================================================= */
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const PORT = Number(process.env.PORT) || 8080;
+const HOST = process.env.HOST || '127.0.0.1';
+const MAX_BODY = 32 * 1024;
+const MAX_MESSAGE = 4000;
+const UPSTREAM_TIMEOUT_MS = 60000;
+const RATE = { windowMs: 60000, max: 20 };
+
+/* Provider didefinisikan di server. Browser hanya memilih provider lewat id. */
+const PROVIDERS = {
+  openai: { envKey: 'OPENAI_API_KEY', base: 'https://api.openai.com/v1', format: 'openai', model: 'gpt-4o-mini' },
+  anthropic: { envKey: 'ANTHROPIC_API_KEY', base: 'https://api.anthropic.com/v1', format: 'anthropic', model: 'claude-3-5-haiku-latest' },
+  gemini: { envKey: 'GEMINI_API_KEY', base: 'https://generativelanguage.googleapis.com/v1beta', format: 'gemini', model: 'gemini-1.5-flash' },
+  deepseek: { envKey: 'DEEPSEEK_API_KEY', base: 'https://api.deepseek.com/v1', format: 'openai', model: 'deepseek-chat' },
+  groq: { envKey: 'GROQ_API_KEY', base: 'https://api.groq.com/openai/v1', format: 'openai', model: 'llama-3.1-70b-versatile' }
+};
+
+const SYSTEM_PROMPT =
+  'Anda adalah EV Service Assistant, mekanik senior mobil listrik untuk kendaraan yang beredar di Indonesia. ' +
+  'Jawab dalam bahasa Indonesia, dengan prosedur yang akurat dan praktis. ' +
+  'Selalu tekankan keselamatan tegangan tinggi (LOTO, service disconnect, APD). ' +
+  'Jika tidak yakin, katakan dengan jujur dan arahkan ke repair manual resmi pabrikan. ' +
+  'Jangan mengarang nilai torsi, kode DTC, atau spesifikasi tanpa menyebut bahwa nilainya harus diverifikasi di manual model.';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon'
+};
+
+const hits = new Map();
+function rateLimited(ip) {
+  const now = Date.now();
+  const entry = hits.get(ip) || { count: 0, start: now };
+  if (now - entry.start > RATE.windowMs) { entry.count = 0; entry.start = now; }
+  entry.count += 1;
+  hits.set(ip, entry);
+  return entry.count > RATE.max;
+}
+
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    ...headers
+  });
+  res.end(body);
+}
+
+function sendJson(res, status, obj) {
+  send(res, status, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8' });
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(Object.assign(new Error('Body terlalu besar'), { status: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+async function callProvider(provider, message) {
+  const key = process.env[provider.envKey];
+  if (!key) throw Object.assign(new Error(`Kunci ${provider.envKey} belum diatur di server`), { status: 503 });
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  try {
+    let res;
+    if (provider.format === 'openai') {
+      res = await fetch(provider.base + '/chat/completions', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({
+          model: provider.model,
+          temperature: 0.3,
+          messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: message }]
+        })
+      });
+      const data = await readUpstream(res);
+      return data.choices?.[0]?.message?.content || '';
+    }
+    if (provider.format === 'anthropic') {
+      res = await fetch(provider.base + '/messages', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({
+          model: provider.model, max_tokens: 2048, temperature: 0.3,
+          system: SYSTEM_PROMPT, messages: [{ role: 'user', content: message }]
+        })
+      });
+      const data = await readUpstream(res);
+      return (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+    }
+    if (provider.format === 'gemini') {
+      res = await fetch(`${provider.base}/models/${encodeURIComponent(provider.model)}:generateContent`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ role: 'user', parts: [{ text: message }] }],
+          generationConfig: { temperature: 0.3 }
+        })
+      });
+      const data = await readUpstream(res);
+      return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text).filter(Boolean).join('\n');
+    }
+    throw new Error('Format provider tidak dikenal');
+  } catch (err) {
+    if (err.name === 'AbortError') throw Object.assign(new Error('Provider AI melewati batas waktu'), { status: 504 });
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readUpstream(res) {
+  if (!res.ok) {
+    // Jangan teruskan badan error mentah ke klien; bisa memuat detail internal.
+    throw Object.assign(new Error('Provider AI mengembalikan HTTP ' + res.status), { status: 502 });
+  }
+  return res.json();
+}
+
+async function handleChat(req, res) {
+  const ip = req.socket.remoteAddress || 'unknown';
+  if (rateLimited(ip)) return sendJson(res, 429, { error: 'Terlalu banyak permintaan. Coba lagi sebentar.' });
+
+  let payload;
+  try {
+    payload = JSON.parse(await readBody(req));
+  } catch (err) {
+    return sendJson(res, err.status || 400, { error: err.status ? err.message : 'JSON tidak valid' });
+  }
+
+  if (!payload || typeof payload !== 'object') return sendJson(res, 400, { error: 'Body harus berupa objek JSON' });
+
+  const message = typeof payload.message === 'string' ? payload.message.trim() : '';
+  if (!message) return sendJson(res, 400, { error: 'Pertanyaan kosong' });
+  if (message.length > MAX_MESSAGE) return sendJson(res, 400, { error: 'Pertanyaan terlalu panjang' });
+
+  const provider = Object.hasOwn(PROVIDERS, payload.provider) ? PROVIDERS[payload.provider] : null;
+  if (!provider) return sendJson(res, 400, { error: 'Provider tidak dikenal' });
+
+  try {
+    const reply = await callProvider(provider, message);
+    sendJson(res, 200, { reply: reply || '(respons kosong)' });
+  } catch (err) {
+    if (!err.status) console.error('[chat]', err.message);
+    sendJson(res, err.status || 500, { error: err.message || 'Kesalahan internal' });
+  }
+}
+
+function handleProviders(req, res) {
+  const list = Object.entries(PROVIDERS).map(([id, p]) => ({
+    id, configured: Boolean(process.env[p.envKey]), model: p.model
+  }));
+  sendJson(res, 200, { providers: list });
+}
+
+function serveStatic(req, res) {
+  const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  const file = path.resolve(ROOT, rel);
+  // Hanya izinkan file di dalam ROOT dan bukan folder server/ atau tests/.
+  const blocked = /^(server|tests|node_modules)([\\/]|$)/.test(path.relative(ROOT, file));
+  if (!file.startsWith(ROOT + path.sep) || blocked) return send(res, 404, 'Not found');
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'Not found');
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
+      'Content-Length': st.size,
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  if (req.method === 'POST' && req.url === '/api/chat') return handleChat(req, res);
+  if (req.method === 'GET' && req.url === '/api/providers') return handleProviders(req, res);
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+  return serveStatic(req, res);
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') console.error(`Port ${PORT} sudah dipakai. Jalankan dengan PORT=<nomor> lain.`);
+  else console.error(err);
+  process.exit(1);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`EV Service Assistant berjalan di http://${HOST}:${PORT}`);
+});
