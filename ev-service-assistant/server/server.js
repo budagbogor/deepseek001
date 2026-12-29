@@ -14,6 +14,11 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { loadEnvFile } = require('./lib/env.cjs');
+const db = require('./lib/db.cjs');
+const { verifyBearer } = require('./lib/auth.cjs');
+
+loadEnvFile();
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT) || 8080;
@@ -174,10 +179,20 @@ async function handleChat(req, res) {
   try {
     const reply = await callProvider(provider, message);
     sendJson(res, 200, { reply: reply || '(respons kosong)' });
+    logQuery(payload.provider, message, (reply || '').length, 'ok');
   } catch (err) {
     if (!err.status) console.error('[chat]', err.message);
     sendJson(res, err.status || 500, { error: err.message || 'Kesalahan internal' });
+    logQuery(payload.provider, message, 0, 'error');
   }
+}
+
+/* Mencatat pertanyaan ke ai_query_log. Gagal di sini tidak boleh memengaruhi respons chat. */
+function logQuery(provider, question, answerChars, status) {
+  db.query(
+    'insert into ai_query_log (provider, question, answer_chars, status) values ($1, $2, $3, $4)',
+    [String(provider), question.slice(0, 200), answerChars, status]
+  ).catch((err) => console.error('[log] ai_query_log:', err.message));
 }
 
 function handleProviders(req, res) {
@@ -207,9 +222,47 @@ function serveStatic(req, res) {
   });
 }
 
+/* Cek koneksi Postgres Neon. */
+async function handleHealth(req, res) {
+  try {
+    const { rows } = await db.query('select now() as now, version() as version');
+    sendJson(res, 200, { ok: true, database: 'neon', time: rows[0].now });
+  } catch (err) {
+    console.error('[health] database error:', err.message);
+    sendJson(res, 503, { ok: false, error: 'Database tidak tersedia' });
+  }
+}
+
+/* Mengembalikan identitas pengguna dari JWT Neon Auth (Authorization: Bearer). */
+async function handleMe(req, res) {
+  const payload = await verifyBearer(req.headers.authorization);
+  if (!payload) return sendJson(res, 401, { error: 'Token tidak valid atau kedaluwarsa' });
+  sendJson(res, 200, { user: { id: payload.sub, email: payload.email, name: payload.name } });
+}
+
+/* Meneruskan permintaan ke Neon Function `hello` yang sudah di-deploy. */
+async function handleHelloFunction(req, res) {
+  const suffix = process.env.NEON_FUNCTION_HOST_SUFFIX;
+  const branchId = process.env.NEON_BRANCH_ID;
+  if (!suffix || !branchId) return sendJson(res, 503, { error: 'Neon Functions belum dikonfigurasi' });
+  const host = suffix.startsWith(".") ? suffix.slice(1) : suffix;
+  const target = `https://${branchId}-hello.${host}/`;
+  try {
+    const upstream = await fetch(target, { signal: AbortSignal.timeout(15000) });
+    const text = await upstream.text();
+    sendJson(res, upstream.ok ? 200 : 502, { ok: upstream.ok, message: upstream.ok ? text : 'Function tidak merespons' });
+  } catch (err) {
+    console.error('[function] hello error:', err.message);
+    sendJson(res, 502, { ok: false, error: 'Function tidak dapat dihubungi' });
+  }
+}
+
 const server = http.createServer((req, res) => {
   if (req.method === 'POST' && req.url === '/api/chat') return handleChat(req, res);
   if (req.method === 'GET' && req.url === '/api/providers') return handleProviders(req, res);
+  if (req.method === 'GET' && req.url === '/api/health') return handleHealth(req, res);
+  if (req.method === 'GET' && req.url === '/api/me') return handleMe(req, res);
+  if (req.method === 'GET' && req.url === '/api/functions/hello') return handleHelloFunction(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   return serveStatic(req, res);
 });

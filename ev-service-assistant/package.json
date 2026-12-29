@@ -5,9 +5,11 @@
   "description": "Panduan servis sistem tegangan tinggi mobil listrik di Indonesia, dengan asisten AI.",
   "main": "server/server.js",
   "scripts": {
+    "build": "node scripts/build.cjs",
     "start": "node server/server.js",
     "dev": "node --watch server/server.js",
     "test": "node --test tests/server.test.cjs",
+    "test:neon": "node --test tests/neon.test.cjs",
     "test:e2e": "node tests/e2e.cjs"
   },
   "engines": {
@@ -15,5 +17,11 @@
   },
   "devDependencies": {
     "puppeteer-core": "^23.0.0"
+  },
+  "dependencies": {
+    "@neon/config": "^1.20.1",
+    "@neon/env": "^2.2.2",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1"
   }
 }
